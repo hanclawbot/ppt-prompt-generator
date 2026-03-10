@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>簡報 Prompt 生成器</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            padding: 30px 0;
+        }
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .subtitle {
+            color: #888;
+            font-size: 0.9rem;
+        }
+        .card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+        h2 {
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            color: #00d9ff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        h2 span {
+            background: #00d9ff;
+            color: #1a1a2e;
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        label {
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+        input, select {
+            padding: 12px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(0,0,0,0.3);
+            color: #fff;
+            font-size: 0.95rem;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #00d9ff;
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .btn {
+            padding: 10px 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.05);
+            color: #aaa;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+        }
+        .btn:hover {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+        .btn.active {
+            background: linear-gradient(135deg, #00d9ff, #00ff88);
+            color: #1a1a2e;
+            border-color: transparent;
+            font-weight: 600;
+        }
+        .btn.generate {
+            width: 100%;
+            padding: 16px;
+            font-size: 1.1rem;
+            background: linear-gradient(135deg, #00d9ff, #00ff88);
+            color: #1a1a2e;
+            border: none;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+        .btn.generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,217,255,0.3);
+        }
+        .output-section {
+            display: none;
+        }
+        .output-section.show {
+            display: block;
+        }
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .output-tabs {
+            display: flex;
+            gap: 8px;
+        }
+        .output-tab {
+            padding: 8px 16px;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.05);
+            color: #aaa;
+            cursor: pointer;
+            border: none;
+            font-size: 0.85rem;
+        }
+        .output-tab.active {
+            background: #00d9ff;
+            color: #1a1a2e;
+        }
+        .copy-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            background: #10b981;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .copy-btn:hover {
+            background: #059669;
+        }
+        textarea {
+            width: 100%;
+            height: 500px;
+            padding: 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            background: rgba(0,0,0,0.4);
+            color: #fff;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            resize: vertical;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #00d9ff;
+        }
+        .action-btns {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .action-btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 10px;
+            border: none;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        .action-btn.notebook {
+            background: #fff;
+            color: #1a1a2e;
+        }
+        .action-btn.gemini {
+            background: linear-gradient(135deg, #8e44ad, #9b59b6);
+            color: white;
+        }
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+        .checkbox-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .checkbox-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: transparent;
+            color: #aaa;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .checkbox-btn.active {
+            background: #10b981;
+            border-color: #10b981;
+            color: white;
+        }
+        textarea#additionalNotes {
+            height: 100px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 簡報 Prompt 生成器</h1>
+            <p class="subtitle">為 NotebookLM / Gemini 快速生成專業簡報指令</p>
+        </header>
+
+        <!-- 基本設定 -->
+        <div class="card">
+            <h2><span>1</span> 簡報基本設定</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>預計簡報頁數</label>
+                    <input type="number" id="slideCount" value="10" min="3" max="30">
+                </div>
+                <div class="form-group">
+                    <label>預計報告時間 (分鐘)</label>
+                    <input type="number" id="duration" value="15" min="1" max="120">
+                </div>
+                <div class="form-group">
+                    <label>簡報角色</label>
+                    <select id="role">
+                        <option value="專業顧問">專業顧問</option>
+                        <option value="資深業界專家">資深業界專家</option>
+                        <option value="產品經理">產品經理</option>
+                        <option value="導覽員與解說員">導覽員與解說員</option>
+                        <option value="老師與講師">老師與講師</option>
+                        <option value="不需要角色">不需要角色</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>發表場景</label>
+                    <select id="scene">
+                        <option value="現場提案會議">現場提案會議</option>
+                        <option value="線上視訊會議">線上視訊會議</option>
+                        <option value="大型演講廳">大型演講廳</option>
+                        <option value="內部團隊小會">內部團隊小會</option>
+                        <option value="學校課堂與研討會">學校課堂與研討會</option>
+                        <option value="電梯簡報">電梯簡報</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>目標受眾</label>
+                    <select id="audience">
+                        <option value="潛在客戶與決策者">潛在客戶與決策者</option>
+                        <option value="內部團隊與主管">內部團隊與主管</option>
+                        <option value="一般大眾與消費者">一般大眾與消費者</option>
+                        <option value="學生與學術人員">學生與學術人員</option>
+                        <option value="專業技術人員">專業技術人員</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>講者語氣</label>
+                    <select id="tone">
+                        <option value="專業自信且具說服力">專業自信且具說服力</option>
+                        <option value="輕鬆幽默且平易近人">輕鬆幽默且平易近人</option>
+                        <option value="嚴謹客觀且數據驅動">嚴謹客觀且數據驅動</option>
+                        <option value="充滿熱情與激勵性">充滿熱情與激勵性</option>
+                        <option value="溫暖感性且具同理心">溫暖感性且具同理心</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>核心行動呼籲 (CTA)</label>
+                    <select id="cta">
+                        <option value="了解痛點並促成合作">了解痛點並促成合作</option>
+                        <option value="批准預算與專案啟動">批准預算與專案啟動</option>
+                        <option value="購買產品或服務">購買產品或服務</option>
+                        <option value="改變觀念或行為">改變觀念或行為</option>
+                        <option value="引起興趣">引起興趣</option>
+                        <option value="無特定目的">無特定目的</option>
+                    </select>
+                </div>
+            </div>
+            <div style="margin-top: 16px;">
+                <label style="display: block; margin-bottom: 8px;">講者備註 (Speaker Notes)</label>
+                <div class="checkbox-group">
+                    <button class="checkbox-btn active" data-value="需要" onclick="toggleCheckbox(this)">✅ 需要</button>
+                    <button class="checkbox-btn" data-value="不需要" onclick="toggleCheckbox(this)">❌ 不需要</button>
+                </div>
+            </div>
+            <div style="margin-top: 16px;">
+                <label style="display: block; margin-bottom: 8px;">補充說明</label>
+                <textarea id="additionalNotes" placeholder="例如: 請著重介紹產品的 AI 自動化功能..."></textarea>
+            </div>
+        </div>
+
+        <!-- 簡報目的 -->
+        <div class="card">
+            <h2><span>2</span> 簡報目的 / 類型</h2>
+            <div class="btn-group" id="purposeGroup">
+                <button class="btn active" data-value="商業提案 (Pitch Deck)">商業提案</button>
+                <button class="btn" data-value="教育與員工培訓">教育培訓</button>
+                <button class="btn" data-value="專案與進度報告">專案報告</button>
+                <button class="btn" data-value="產品發表會">產品發表會</button>
+                <button class="btn" data-value="數據與成效分析">數據分析</button>
+                <button class="btn" data-value="行銷企劃與發想">行銷企劃</button>
+            </div>
+        </div>
+
+        <!-- 大綱架構 -->
+        <div class="card">
+            <h2><span>3</span> 簡報大綱架構</h2>
+            <div class="btn-group" id="structureGroup">
+                <button class="btn active" data-value="問題與解決方案">問題與解決方案</button>
+                <button class="btn" data-value="起承轉合 (故事法)">起承轉合</button>
+                <button class="btn" data-value="時間軸演進">時間軸演進</button>
+                <button class="btn" data-value="金字塔原則 (SCQA)">金字塔原則</button>
+                <button class="btn" data-value="結論與數據先行">結論與數據先行</button>
+            </div>
+        </div>
+
+        <!-- 視覺風格 -->
+        <div class="card">
+            <h2><span>4</span> 建議視覺風格</h2>
+            <div class="btn-group" id="styleGroup">
+                <button class="btn active" data-value="專業企業商務風格">專業企業商務</button>
+                <button class="btn" data-value="手繪日記風格">手繪日記</button>
+                <button class="btn" data-value="溫馨插畫風格">溫馨插畫</button>
+                <button class="btn" data-value="高對比度極簡風格">極簡風格</button>
+                <button class="btn" data-value="2.5D 等距視角風格">2.5D 等距</button>
+                <button class="btn" data-value="3D 奶油 UI 科技風格">3D 奶油 UI</button>
+                <button class="btn" data-value="雜誌編輯風格">雜誌編輯</button>
+                <button class="btn" data-value="扁平化插畫風格">扁平插畫</button>
+                <button class="btn" data-value="北歐簡約插畫風格">北歐簡約</button>
+                <button class="btn" data-value="漸層玻璃擬態風格">玻璃擬態</button>
+            </div>
+        </div>
+
+        <button class="btn generate" onclick="generatePrompt()">🚀 生成 Prompt</button>
+
+        <!-- 輸出區域 -->
+        <div class="card output-section" id="outputSection">
+            <div class="output-header">
+                <div class="output-tabs">
+                    <button class="output-tab active" onclick="switchTab('zh')">繁體中文</button>
+                    <button class="output-tab" onclick="switchTab('en')">English</button>
+                </div>
+                <button class="copy-btn" onclick="copyPrompt()">📋 複製</button>
+            </div>
+            <textarea id="outputPrompt" readonly></textarea>
+            <div class="action-btns">
+                <button class="action-btn notebook" onclick="openNotebookLM()">📓 前往 NotebookLM</button>
+                <button class="action-btn gemini" onclick="openGemini()">✨ 前往 Gemini</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTab = 'zh';
+        let speakerNotes = true;
+        let currentPrompt = { zh: '', en: '' };
+
+        function toggleCheckbox(btn) {
+            const group = btn.parentElement.querySelectorAll('.checkbox-btn');
+            group.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            speakerNotes = btn.dataset.value === '需要';
+        }
+
+        // 按鈕群組互動
+        document.querySelectorAll('.btn-group').forEach(group => {
+            group.querySelectorAll('.btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    group.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                });
+            });
+        });
+
+        function getSelectedValue(groupId) {
+            const activeBtn = document.querySelector(`#${groupId} .btn.active`);
+            return activeBtn ? activeBtn.dataset.value : '';
+        }
+
+        function getStyleDescription(style) {
+            const descriptions = {
+                '專業企業商務風格': '採用深藍、深灰等沉穩配色，搭配清晰的資料圖表、结构化版面與正式排版，展現權威感與可信度',
+                '手繪日記風格': '手繪風格插圖、日記形式排版、溫暖的筆觸氛圍、主角人物陪伴',
+                '溫馨插畫風格': '柔和色彩、可愛角色、溫暖氛圍、讓人放鬆的視覺',
+                '高對比度極簡風格': '黑白為主、大膽排版、強烈對比、極簡但有张力',
+                '2.5D 等距視角風格': '等距視角、3D 效果但不夸張、商業感與現代感兼顧、有主角人物',
+                '3D 奶油 UI 科技風格': '奶油色調、柔和陰影、3D 元素、現代科技感',
+                '雜誌編輯風格': '大膽標題、圖文混排、時尚感、如同雜誌內頁',
+                '扁平化插畫風格': '簡化形狀、平塗色彩、現代簡潔、適用各種場合',
+                '北歐簡約插畫風格': '北歐設計美學、簡潔乾淨、自然元素、清新氛圍',
+                '漸層玻璃擬態風格': '玻璃效果、漸變色彩、半透明層次、現代感和夢幻感'
+            };
+            return descriptions[style] || style;
+        }
+
+        function generatePrompt() {
+            const slideCount = document.getElementById('slideCount').value;
+            const duration = document.getElementById('duration').value;
+            const role = document.getElementById('role').value;
+            const scene = document.getElementById('scene').value;
+            const audience = document.getElementById('audience').value;
+            const tone = document.getElementById('tone').value;
+            const cta = document.getElementById('cta').value;
+            const purpose = getSelectedValue('purposeGroup');
+            const structure = getSelectedValue('structureGroup');
+            const style = getSelectedValue('styleGroup');
+            const notes = document.getElementById('additionalNotes').value;
+
+            const structureDescriptions = {
+                '問題與解決方案': '提出痛點帶出解方，適合提案',
+                '起承轉合 (故事法)': '以故事敘事方式呈現，引人入勝',
+                '時間軸演進': '按時間順序呈現，展示發展脈絡',
+                '金字塔原則 (SCQA)': '情境(S)→衝突(C)→問題(Q)→答案(A)',
+                '結論與數據先行': '先講結論再用數據支持'
+            };
+
+            // 生成中文 Prompt
+            currentPrompt.zh = `請擔任簡報架構師與溝通策略專家。你的任務是將我提供的資料轉化為結構化且可執行的簡報大綱。
+
+【任務流程】
+1. 解構內容：分析資料核心目標，提煉 3 到 5 個關鍵訊息。
+2. 敘事框架：採用「${structure}」(${structureDescriptions[structure] || ''})。
+3. 逐頁架構：將關鍵訊息流暢分配至 ${slideCount} 張投影片中。
+
+【簡報基本設定】
+• 簡報類型：${purpose}
+• 目標受眾：${audience}
+• 發表場景：${scene}
+• 講者語氣：${tone}
+• 行動呼籲：${cta}
+${role !== '不需要角色' ? '• 簡報角色：' + role : ''}
+
+【視覺與排版建議】
+• 建議風格：${style}
+請以${style}設計簡報，${getStyleDescription(style)}。
+
+${notes ? '【補充說明】\n' + notes + '\n' : ''}【輸出格式要求】
+請依據上述設定，直接輸出 ${slideCount} 張投影片的具體大綱：`;
+
+            // 生成投影片大綱模板
+            const slideOutline = [];
+            slideOutline.push(`[投影片 1：封面頁]
+• 標題：(請填寫引人注目的主標題)
+• 副標題：(請填寫描述性副標題)
+• 視覺化建議：(請具體描述畫面與排版)
+${speakerNotes ? '• 講者備註：(請撰寫口語化開場與破冰)' : ''}`);
+
+            slideOutline.push(`[投影片 2：破題與議程]
+• 標題：(請填寫引人入勝的問題或大膽陳述)
+• 核心內容：(請條列重點)
+• 視覺化建議：(請具體描述畫面)
+${speakerNotes ? '• 講者備註：(請撰寫口語化解說)' : ''}`);
+
+            for (let i = 3; i <= slideCount - 2; i++) {
+                slideOutline.push(`[投影片 ${i}：${i === 3 ? '問題陳述' : i === slideCount - 2 ? '解決方案' : '核心內容'}]
+• 標題：(請填寫標題)
+• 核心內容：(請條列重點)
+• 視覺化建議：(請具體描述畫面與圖表)
+${speakerNotes ? '• 講者備註：(請撰寫解說重點)' : ''}`);
+            }
+
+            slideOutline.push(`[投影片 ${slideCount - 1}：總結與行動呼籲]
+• 標題：重點回顧與下一步行動
+• 核心內容：(請重申重點與單一明確的行動呼籲)
+• 視覺化建議：(請具體描述畫面)
+${speakerNotes ? '• 講者備註：(請撰寫充滿渲染力的結尾呼籲)' : ''}`);
+
+            slideOutline.push(`[投影片 ${slideCount}：感謝與問答]
+• 標題：感謝聆聽
+• 核心內容：Q&A 與聯絡資訊
+• 視覺化建議：乾淨簡單的背景
+${speakerNotes ? '• 講者備註：(請撰寫開放提問的結語)' : ''}`);
+
+            currentPrompt.zh += '\n\n' + slideOutline.join('\n\n');
+
+            // 生成英文 Prompt
+            currentPrompt.en = `Act as a Presentation Prompt Architect and Communication Strategist. Your mission is to transform the provided materials into a structured, actionable presentation outline.
+
+[Task Process]
+1. Deconstruct: Analyze the core objective and extract 3 to 5 key messages.
+2. Framework: Use the "${structure}" ${structureDescriptions[structure] ? `(${structureDescriptions[structure]})` : ''}.
+3. Outline: Smoothly distribute the key messages across ${slideCount} slides.
+
+[Basic Settings]
+• Type: ${purpose}
+• Audience: ${audience}
+• Context: ${scene}
+• Tone: ${tone}
+• CTA: ${cta}
+${role !== '不需要角色' ? '• Role: ' + role : ''}
+
+[Visual & Layout Suggestions]
+• Style: ${style}
+Design the presentation in ${style}, ${getStyleDescription(style)}.
+
+${notes ? '[Additional Notes]\n' + notes + '\n' : ''}[Output Requirements]
+Generate the specific outline for ${slideCount} slides based on the above settings:`;
+
+            const slideOutlineEn = [];
+            slideOutlineEn.push(`[Slide 1: Title Slide]
+• Title: [Compelling Main Title]
+• Subtitle: [Descriptive Subtitle]
+• Visual Suggestion: [Specific visual and layout description]
+${speakerNotes ? '• Speaker Notes: [Conversational opening]' : ''}`);
+
+            slideOutlineEn.push(`[Slide 2: Hook and Agenda]
+• Title: [Engaging Question or Bold Statement]
+• Core Content: [Key bullet points]
+• Visual Suggestion: [Specific visual description]
+${speakerNotes ? '• Speaker Notes: [Conversational explanation]' : ''}`);
+
+            for (let i = 3; i <= slideCount - 2; i++) {
+                slideOutlineEn.push(`[Slide ${i}: ${i === 3 ? 'Problem Statement' : i === slideCount - 2 ? 'Solution' : 'Core Content'}]
+• Title: [Slide Title]
+• Core Content: [Key bullet points]
+• Visual Suggestion: [Specific visual description with charts]
+${speakerNotes ? '• Speaker Notes: [Key talking points]' : ''}`);
+            }
+
+            slideOutlineEn.push(`[Slide ${slideCount - 1}: Summary & Call to Action]
+• Title: Key Takeaways & Next Steps
+• Core Content: [Reiterate key messages and clear CTA]
+• Visual Suggestion: [Specific visual description]
+${speakerNotes ? '• Speaker Notes: [Powerful closing]' : ''}`);
+
+            slideOutlineEn.push(`[Slide ${slideCount}: Thank You & Q&A]
+• Title: Thank You
+• Core Content: Q&A and Contact Info
+• Visual Suggestion: Clean and simple background
+${speakerNotes ? '• Speaker Notes: [Closing remarks inviting questions]' : ''}`);
+
+            currentPrompt.en += '\n\n' + slideOutlineEn.join('\n\n');
+
+            document.getElementById('outputPrompt').value = currentPrompt.zh;
+            document.getElementById('outputSection').classList.add('show');
+            document.getElementById('outputSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.output-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('outputPrompt').value = currentPrompt[tab];
+        }
+
+        function copyPrompt() {
+            const text = document.getElementById('outputPrompt');
+            text.select();
+            document.execCommand('copy');
+            
+            const btn = document.querySelector('.copy-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '✅ 已複製！';
+            setTimeout(() => btn.innerHTML = originalText, 2000);
+        }
+
+        function openNotebookLM() {
+            window.open('https://notebooklm.google.com/', '_blank');
+        }
+
+        function openGemini() {
+            window.open('https://gemini.google.com/', '_blank');
+        }
+    </script>
+</body>
+</html>
